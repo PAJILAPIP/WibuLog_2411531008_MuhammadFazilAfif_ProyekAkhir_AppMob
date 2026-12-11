@@ -1,4 +1,4 @@
-package com.example.wibulog_1008
+package dev.appmob.fazil.wibulog_1008
 
 import io.flutter.embedding.android.FlutterActivity
 
