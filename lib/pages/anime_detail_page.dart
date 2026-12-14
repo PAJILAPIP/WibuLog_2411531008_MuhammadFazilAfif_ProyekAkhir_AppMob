@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/anime.dart';
 import '../widgets/anime_poster.dart';
+import '../widgets/favorite_button.dart';
 
 class AnimeDetailPage extends StatelessWidget {
   const AnimeDetailPage({super.key, required this.anime});
@@ -14,7 +15,10 @@ class AnimeDetailPage extends StatelessWidget {
     final synopsis = anime.synopsis?.trim() ?? '';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Detail anime')),
+      appBar: AppBar(
+        title: const Text('Detail anime'),
+        actions: [FavoriteButton(animeId: anime.id)],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

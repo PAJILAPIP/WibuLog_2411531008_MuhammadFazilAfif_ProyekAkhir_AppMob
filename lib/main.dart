@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'pages/home_page.dart';
 import 'pages/login_page.dart';
+import 'providers/favorite_provider.dart';
 import 'services/tenrai_service.dart';
 
 void main() {
@@ -26,14 +28,17 @@ class WibuLogApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'WibuLog 1008',
-      debugShowCheckedModeBanner: false,
-      theme: _theme(Brightness.light),
-      darkTheme: _theme(Brightness.dark),
-      themeMode: ThemeMode.system,
-      home: LoginPage(
-        home: HomePage(service: tenraiService ?? TenraiService()),
+    return MultiProvider(
+      providers: [ChangeNotifierProvider(create: (_) => FavoriteProvider())],
+      child: MaterialApp(
+        title: 'WibuLog 1008',
+        debugShowCheckedModeBanner: false,
+        theme: _theme(Brightness.light),
+        darkTheme: _theme(Brightness.dark),
+        themeMode: ThemeMode.system,
+        home: LoginPage(
+          home: HomePage(service: tenraiService ?? TenraiService()),
+        ),
       ),
     );
   }

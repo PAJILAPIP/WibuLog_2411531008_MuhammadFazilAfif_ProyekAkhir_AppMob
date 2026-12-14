@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/anime.dart';
 import 'anime_poster.dart';
+import 'favorite_button.dart';
 
 class AnimeCard extends StatelessWidget {
   const AnimeCard({super.key, required this.anime, required this.onTap});
@@ -19,7 +20,19 @@ class AnimeCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: AnimePoster(anime: anime)),
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  AnimePoster(anime: anime),
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: FavoriteButton(animeId: anime.id),
+                  ),
+                ],
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
