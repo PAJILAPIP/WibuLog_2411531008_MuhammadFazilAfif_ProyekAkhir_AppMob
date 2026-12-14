@@ -24,11 +24,11 @@ class AnimeCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  AnimePoster(anime: anime),
+                  AnimePoster(imageUrl: anime.imageUrl, animeId: anime.id),
                   Positioned(
                     top: 4,
                     right: 4,
-                    child: FavoriteButton(animeId: anime.id),
+                    child: FavoriteButton(anime: anime),
                   ),
                 ],
               ),

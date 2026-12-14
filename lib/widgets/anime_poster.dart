@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../models/anime.dart';
-
 class AnimePoster extends StatelessWidget {
-  const AnimePoster({super.key, required this.anime});
+  const AnimePoster({super.key, required this.imageUrl, this.animeId});
 
-  final Anime anime;
+  final String? imageUrl;
+  final int? animeId;
 
   @override
   Widget build(BuildContext context) {
@@ -16,20 +15,20 @@ class AnimePoster extends StatelessWidget {
       ),
     );
 
-    final url = anime.imageUrl;
-    return Hero(
-      tag: 'anime-poster-${anime.id}',
-      child: url == null || url.isEmpty
-          ? placeholder
-          : Image.network(
-              url,
-              fit: BoxFit.cover,
-              loadingBuilder: (context, child, progress) {
-                if (progress == null) return child;
-                return const Center(child: CircularProgressIndicator());
-              },
-              errorBuilder: (context, error, stackTrace) => placeholder,
-            ),
-    );
+    final url = imageUrl;
+    final poster = url == null || url.isEmpty
+        ? placeholder
+        : Image.network(
+            url,
+            fit: BoxFit.cover,
+            loadingBuilder: (context, child, progress) {
+              if (progress == null) return child;
+              return const Center(child: CircularProgressIndicator());
+            },
+            errorBuilder: (context, error, stackTrace) => placeholder,
+          );
+
+    if (animeId == null) return poster;
+    return Hero(tag: 'anime-poster-$animeId', child: poster);
   }
 }

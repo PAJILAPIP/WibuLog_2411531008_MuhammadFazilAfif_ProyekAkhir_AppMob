@@ -13,6 +13,43 @@ TenraiService _serviceWithResponse(http.Response response) {
 }
 
 void main() {
+  test('pencarian mengirim judul sebagai parameter q', () async {
+    final client = MockClient((request) async {
+      expect(request.url.path, '/v1/anime');
+      expect(request.url.queryParameters['q'], 'Naruto & Hinata');
+      return http.Response('{"data":[{"mal_id":20,"title":"Naruto"}]}', 200);
+    });
+    addTearDown(client.close);
+    final service = TenraiService(client: client);
+
+    final results = await service.searchAnime('Naruto & Hinata');
+
+    expect(results.single.title, 'Naruto');
+  });
+
+  test('mengambil poster utama dan tambahan untuk watchlist lama', () async {
+    final client = MockClient((request) async {
+      expect(request.url.path, '/v1/anime/1/full');
+      expect(request.url.queryParameters['ids'], '20,21');
+      return http.Response('''
+        {
+          "data": {"mal_id":1,"title":"Anime Satu","images":{"jpg":{"image_url":"poster-1.jpg"}}},
+          "included": [
+            {"mal_id":20,"title":"Anime Dua","images":{"jpg":{"image_url":"poster-20.jpg"}}},
+            {"mal_id":21,"title":"Anime Tiga"}
+          ]
+        }
+      ''', 200);
+    });
+    addTearDown(client.close);
+    final service = TenraiService(client: client);
+
+    expect(await service.fetchPosterUrls([1, 20, 21]), {
+      1: 'poster-1.jpg',
+      20: 'poster-20.jpg',
+    });
+  });
+
   group('TenraiService.fetchTopAnime', () {
     test(
       'mengubah respons HTTP 200 menjadi daftar anime dengan judul UTF-8',

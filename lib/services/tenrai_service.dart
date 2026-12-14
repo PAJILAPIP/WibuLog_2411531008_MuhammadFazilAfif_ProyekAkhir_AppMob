@@ -8,16 +8,65 @@ import '../models/anime.dart';
 class TenraiService {
   TenraiService({this.client, this.timeout = const Duration(seconds: 10)});
 
-  static final _topAnimeUrl = Uri.https('api.tenrai.org', '/v1/top/anime');
+  static const _host = 'api.tenrai.org';
+  static const _invalidData = TenraiException('Format data anime tidak valid.');
   final http.Client? client;
   final Duration timeout;
 
-  Future<List<Anime>> fetchTopAnime() async {
-    final httpClient = client ?? http.Client();
-    const invalidData = TenraiException('Format data anime tidak valid.');
+  Future<List<Anime>> fetchTopAnime() {
+    return _getAnimeList(Uri.https(_host, '/v1/top/anime'));
+  }
+
+  Future<List<Anime>> searchAnime(String query) {
+    return _getAnimeList(Uri.https(_host, '/v1/anime', {'q': query}));
+  }
+
+  Future<Map<int, String>> fetchPosterUrls(List<int> ids) async {
+    if (ids.isEmpty) return {};
+
+    final url = Uri.https(
+      _host,
+      '/v1/anime/${ids.first}/full',
+      ids.length > 1 ? {'ids': ids.skip(1).join(',')} : null,
+    );
+    final json = await _getJson(url);
+    final posters = <int, String>{};
 
     try {
-      final response = await httpClient.get(_topAnimeUrl).timeout(timeout);
+      final entries = [
+        if (json['data'] != null) json['data'],
+        ...?json['included'] as List<dynamic>?,
+      ];
+      for (final entry in entries) {
+        final anime = Anime.fromJson(entry as Map<String, dynamic>);
+        final imageUrl = anime.imageUrl;
+        if (imageUrl != null && imageUrl.isNotEmpty) {
+          posters[anime.id] = imageUrl;
+        }
+      }
+      return posters;
+    } on TypeError {
+      throw _invalidData;
+    }
+  }
+
+  Future<List<Anime>> _getAnimeList(Uri url) async {
+    final json = await _getJson(url);
+    try {
+      final data = json['data'] as List<dynamic>;
+      return [
+        for (final item in data) Anime.fromJson(item as Map<String, dynamic>),
+      ];
+    } on TypeError {
+      throw _invalidData;
+    }
+  }
+
+  Future<Map<String, dynamic>> _getJson(Uri url) async {
+    final httpClient = client ?? http.Client();
+
+    try {
+      final response = await httpClient.get(url).timeout(timeout);
 
       if (response.statusCode == 429) {
         throw const TenraiException(
@@ -32,19 +81,16 @@ class TenraiService {
         );
       }
 
-      final json = jsonDecode(utf8.decode(response.bodyBytes));
-      final data = (json as Map<String, dynamic>)['data'] as List<dynamic>;
-      return data.map((item) {
-        return Anime.fromJson(item as Map<String, dynamic>);
-      }).toList();
+      return jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
     } on TimeoutException {
       throw const TenraiException('Waktu tunggu habis. Silakan coba lagi.');
     } on http.ClientException {
       throw const TenraiException('Gagal terhubung. Periksa koneksi internet.');
     } on FormatException {
-      throw invalidData;
+      throw _invalidData;
     } on TypeError {
-      throw invalidData;
+      throw _invalidData;
     } finally {
       if (client == null) httpClient.close();
     }

@@ -1,9 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/anime.dart';
 import '../services/tenrai_service.dart';
-import '../widgets/anime_card.dart';
-import 'anime_detail_page.dart';
+import '../widgets/anime_grid.dart';
+import 'favorite_page.dart';
 import 'profile_page.dart';
 import 'watchlist_page.dart';
 
@@ -19,6 +21,9 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late Future<List<Anime>> _anime;
+  final _searchController = TextEditingController();
+  Timer? _searchTimer;
+  String _query = '';
   int _selectedIndex = 0;
 
   @override
@@ -27,8 +32,44 @@ class _HomePageState extends State<HomePage> {
     _anime = widget.service.fetchTopAnime();
   }
 
+  @override
+  void dispose() {
+    _searchTimer?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<List<Anime>> _fetchAnime() {
+    return _query.isEmpty
+        ? widget.service.fetchTopAnime()
+        : widget.service.searchAnime(_query);
+  }
+
+  void _scheduleSearch(String text) {
+    _searchTimer?.cancel();
+    if (text.trim().isEmpty) {
+      _search(text);
+      return;
+    }
+    _searchTimer = Timer(
+      const Duration(milliseconds: 450),
+      () => _search(text),
+    );
+  }
+
+  void _search(String text) {
+    _searchTimer?.cancel();
+    final query = text.trim();
+    if (query == _query) return;
+
+    setState(() {
+      _query = query;
+      _anime = _fetchAnime();
+    });
+  }
+
   Future<void> _refresh() async {
-    final request = widget.service.fetchTopAnime();
+    final request = _fetchAnime();
     setState(() {
       _anime = request;
     });
@@ -41,7 +82,40 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildCatalog() {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: TextField(
+            controller: _searchController,
+            textInputAction: TextInputAction.search,
+            onChanged: _scheduleSearch,
+            onSubmitted: _search,
+            decoration: InputDecoration(
+              labelText: 'Cari anime',
+              prefixIcon: const Icon(Icons.search),
+              border: const OutlineInputBorder(),
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Hapus pencarian',
+                      onPressed: () {
+                        _searchController.clear();
+                        _search('');
+                      },
+                      icon: const Icon(Icons.clear),
+                    ),
+            ),
+          ),
+        ),
+        Expanded(child: _buildResults()),
+      ],
+    );
+  }
+
+  Widget _buildResults() {
     return FutureBuilder<List<Anime>>(
+      key: ValueKey(_query),
       future: _anime,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done &&
@@ -80,39 +154,22 @@ class _HomePageState extends State<HomePage> {
         return RefreshIndicator(
           onRefresh: _refresh,
           child: anime.isEmpty
-              ? const CustomScrollView(
-                  physics: AlwaysScrollableScrollPhysics(),
+              ? CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     SliverFillRemaining(
                       hasScrollBody: false,
-                      child: Center(child: Text('Belum ada anime.')),
+                      child: Center(
+                        child: Text(
+                          _query.isEmpty
+                              ? 'Belum ada anime.'
+                              : 'Anime tidak ditemukan.',
+                        ),
+                      ),
                     ),
                   ],
                 )
-              : GridView.builder(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 220,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                    childAspectRatio: 0.66,
-                  ),
-                  itemCount: anime.length,
-                  itemBuilder: (context, index) {
-                    final item = anime[index];
-                    return AnimeCard(
-                      anime: item,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => AnimeDetailPage(anime: item),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
+              : AnimeGrid(anime: anime),
         );
       },
     );
@@ -133,20 +190,25 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
           1 => const Text('Watchlist'),
+          2 => const Text('Favorit'),
           _ => const Text('Profil'),
         },
       ),
       body: IndexedStack(
         index: _selectedIndex,
         children: [
-          _buildCatalog(),
-          _selectedIndex == 1 ? const WatchlistPage() : const SizedBox.shrink(),
+          HeroMode(enabled: _selectedIndex == 0, child: _buildCatalog()),
+          _selectedIndex == 1
+              ? WatchlistPage(service: widget.service)
+              : const SizedBox.shrink(),
+          const FavoritePage(),
           ProfilePage(email: widget.email),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) {
+          if (index != _selectedIndex) FocusScope.of(context).unfocus();
           setState(() {
             _selectedIndex = index;
           });
@@ -159,6 +221,10 @@ class _HomePageState extends State<HomePage> {
           NavigationDestination(
             icon: Icon(Icons.bookmark_outline),
             label: 'Watchlist',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.favorite_border),
+            label: 'Favorit',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),

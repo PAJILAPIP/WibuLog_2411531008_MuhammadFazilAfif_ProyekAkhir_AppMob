@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/anime.dart';
 import '../providers/favorite_provider.dart';
 
 class FavoriteButton extends StatelessWidget {
-  const FavoriteButton({super.key, required this.animeId});
+  const FavoriteButton({super.key, required this.anime});
 
-  final int animeId;
+  final Anime anime;
 
   @override
   Widget build(BuildContext context) {
-    final isFavorite = context.watch<FavoriteProvider>().isFavorite(animeId);
+    final isFavorite = context.watch<FavoriteProvider>().isFavorite(anime.id);
 
     return IconButton.filledTonal(
       isSelected: isFavorite,
@@ -23,7 +24,7 @@ class FavoriteButton extends StatelessWidget {
       ),
       tooltip: isFavorite ? 'Hapus dari favorit' : 'Tambah ke favorit',
       onPressed: () {
-        context.read<FavoriteProvider>().toggleFavorite(animeId);
+        context.read<FavoriteProvider>().toggleFavorite(anime);
       },
     );
   }

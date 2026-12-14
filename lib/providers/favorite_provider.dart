@@ -1,15 +1,19 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/anime.dart';
+
 class FavoriteProvider extends ChangeNotifier {
-  final Set<int> _favoriteIds = {};
+  final Map<int, Anime> _favorites = {};
 
-  bool isFavorite(int animeId) => _favoriteIds.contains(animeId);
+  List<Anime> get favorites => _favorites.values.toList(growable: false);
 
-  void toggleFavorite(int animeId) {
-    if (isFavorite(animeId)) {
-      _favoriteIds.remove(animeId);
+  bool isFavorite(int animeId) => _favorites.containsKey(animeId);
+
+  void toggleFavorite(Anime anime) {
+    if (isFavorite(anime.id)) {
+      _favorites.remove(anime.id);
     } else {
-      _favoriteIds.add(animeId);
+      _favorites[anime.id] = anime;
     }
     notifyListeners();
   }

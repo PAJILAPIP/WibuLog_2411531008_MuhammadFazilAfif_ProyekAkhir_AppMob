@@ -30,14 +30,20 @@ class WatchlistDatabase {
     final databasePath = path.join(await getDatabasesPath(), 'wibulog.db');
     return openDatabase(
       databasePath,
-      version: 1,
+      version: 2,
       onCreate: (db, version) {
         return db.execute('''
           CREATE TABLE $_table (
             id INTEGER PRIMARY KEY,
-            title TEXT NOT NULL
+            title TEXT NOT NULL,
+            image_url TEXT
           )
         ''');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('ALTER TABLE $_table ADD COLUMN image_url TEXT');
+        }
       },
     );
   }
@@ -47,6 +53,7 @@ class WatchlistDatabase {
     await db.insert(_table, {
       'id': anime.id,
       'title': anime.title,
+      'image_url': anime.imageUrl,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
@@ -55,8 +62,28 @@ class WatchlistDatabase {
     final rows = await db.query(_table, orderBy: 'title COLLATE NOCASE');
     return [
       for (final row in rows)
-        Anime(id: row['id'] as int, title: row['title'] as String),
+        Anime(
+          id: row['id'] as int,
+          title: row['title'] as String,
+          imageUrl: row['image_url'] as String?,
+        ),
     ];
+  }
+
+  Future<void> savePosterUrls(Map<int, String> posters) async {
+    if (posters.isEmpty) return;
+
+    final db = await _getDatabase();
+    final batch = db.batch();
+    for (final poster in posters.entries) {
+      batch.update(
+        _table,
+        {'image_url': poster.value},
+        where: 'id = ? AND (image_url IS NULL OR image_url = ?)',
+        whereArgs: [poster.key, ''],
+      );
+    }
+    await batch.commit(noResult: true);
   }
 
   Future<void> removeAnime(int id) async {

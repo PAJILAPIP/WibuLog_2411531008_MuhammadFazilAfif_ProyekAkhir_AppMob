@@ -1,11 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/anime.dart';
+import '../services/tenrai_service.dart';
 import '../services/watchlist_database.dart';
+import '../widgets/anime_poster.dart';
 
 class WatchlistPage extends StatefulWidget {
-  const WatchlistPage({super.key});
+  const WatchlistPage({super.key, required this.service});
+
+  final TenraiService service;
 
   @override
   State<WatchlistPage> createState() => _WatchlistPageState();
@@ -14,18 +20,49 @@ class WatchlistPage extends StatefulWidget {
 class _WatchlistPageState extends State<WatchlistPage> {
   late final WatchlistDatabase _database;
   late Future<List<Anime>> _anime;
+  final _requestedPosterIds = <int>{};
+  final _posterUrls = <int, String>{};
   bool _isRemoving = false;
 
   @override
   void initState() {
     super.initState();
     _database = context.read<WatchlistDatabase>();
-    if (_database.isSupported) _anime = _database.getAnime();
+    if (_database.isSupported) _anime = _loadAnime();
+  }
+
+  Future<List<Anime>> _loadAnime() async {
+    final anime = await _database.getAnime();
+    if (mounted) unawaited(_loadMissingPosters(anime));
+    return anime;
+  }
+
+  Future<void> _loadMissingPosters(List<Anime> anime) async {
+    final ids = [
+      for (final item in anime)
+        if ((item.imageUrl?.isEmpty ?? true) &&
+            _requestedPosterIds.add(item.id))
+          item.id,
+    ];
+
+    for (var start = 0; start < ids.length; start += 25) {
+      try {
+        final posters = await widget.service.fetchPosterUrls(
+          ids.skip(start).take(25).toList(),
+        );
+        await _database.savePosterUrls(posters);
+        if (!mounted) return;
+        setState(() => _posterUrls.addAll(posters));
+      } catch (_) {
+        // Watchlist tetap dapat dibaca dari SQLite saat poster gagal dimuat.
+        return;
+      }
+    }
   }
 
   void _reload() {
     setState(() {
-      _anime = _database.getAnime();
+      _anime = _loadAnime();
     });
   }
 
@@ -100,6 +137,7 @@ class _WatchlistPageState extends State<WatchlistPage> {
           itemBuilder: (context, index) {
             final item = anime[index];
             final colors = Theme.of(context).colorScheme;
+            final savedPoster = item.imageUrl;
             return Dismissible(
               key: ValueKey(item.id),
               direction: DismissDirection.endToStart,
@@ -115,6 +153,18 @@ class _WatchlistPageState extends State<WatchlistPage> {
               confirmDismiss: (_) => _remove(item.id),
               onDismissed: (_) => _reload(),
               child: ListTile(
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: SizedBox(
+                    width: 40,
+                    height: 52,
+                    child: AnimePoster(
+                      imageUrl: savedPoster?.isNotEmpty == true
+                          ? savedPoster
+                          : _posterUrls[item.id],
+                    ),
+                  ),
+                ),
                 title: Text(item.title),
                 trailing: IconButton(
                   tooltip: 'Hapus dari watchlist',

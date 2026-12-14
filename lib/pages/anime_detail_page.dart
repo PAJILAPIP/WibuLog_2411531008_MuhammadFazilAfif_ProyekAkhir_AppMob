@@ -36,7 +36,7 @@ class AnimeDetailPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detail anime'),
-        actions: [FavoriteButton(animeId: anime.id)],
+        actions: [FavoriteButton(anime: anime)],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -47,7 +47,7 @@ class AnimeDetailPage extends StatelessWidget {
               height: 255,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: AnimePoster(anime: anime),
+                child: AnimePoster(imageUrl: anime.imageUrl, animeId: anime.id),
               ),
             ),
           ),
