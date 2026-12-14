@@ -26,17 +26,25 @@ class _HomePageState extends State<HomePage> {
     _anime = widget.service.fetchTopAnime();
   }
 
-  void _retry() {
+  Future<void> _refresh() async {
+    final request = widget.service.fetchTopAnime();
     setState(() {
-      _anime = widget.service.fetchTopAnime();
+      _anime = request;
     });
+
+    try {
+      await request;
+    } catch (_) {
+      // FutureBuilder menampilkan error dari Future yang sama.
+    }
   }
 
   Widget _buildCatalog() {
     return FutureBuilder<List<Anime>>(
       future: _anime,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
+        if (snapshot.connectionState != ConnectionState.done &&
+            !snapshot.hasData) {
           return const Center(
             child: CircularProgressIndicator(semanticsLabel: 'Memuat anime'),
           );
@@ -58,7 +66,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                   const SizedBox(height: 12),
                   FilledButton(
-                    onPressed: _retry,
+                    onPressed: _refresh,
                     child: const Text('Coba lagi'),
                   ),
                 ],
@@ -68,32 +76,42 @@ class _HomePageState extends State<HomePage> {
         }
 
         final anime = snapshot.data ?? const <Anime>[];
-        if (anime.isEmpty) {
-          return const Center(child: Text('Belum ada anime.'));
-        }
-
-        return GridView.builder(
-          padding: const EdgeInsets.all(16),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 220,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 0.66,
-          ),
-          itemCount: anime.length,
-          itemBuilder: (context, index) {
-            final item = anime[index];
-            return AnimeCard(
-              anime: item,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => AnimeDetailPage(anime: item),
+        return RefreshIndicator(
+          onRefresh: _refresh,
+          child: anime.isEmpty
+              ? const CustomScrollView(
+                  physics: AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(child: Text('Belum ada anime.')),
+                    ),
+                  ],
+                )
+              : GridView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 220,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 0.66,
                   ),
-                );
-              },
-            );
-          },
+                  itemCount: anime.length,
+                  itemBuilder: (context, index) {
+                    final item = anime[index];
+                    return AnimeCard(
+                      anime: item,
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => AnimeDetailPage(anime: item),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
         );
       },
     );

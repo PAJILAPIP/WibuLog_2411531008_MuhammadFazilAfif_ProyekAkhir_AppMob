@@ -29,21 +29,22 @@ class _WatchlistPageState extends State<WatchlistPage> {
     });
   }
 
-  Future<void> _remove(int animeId) async {
-    if (_isRemoving) return;
+  Future<bool> _remove(int animeId) async {
+    if (_isRemoving) return false;
     setState(() {
       _isRemoving = true;
     });
 
     try {
       await _database.removeAnime(animeId);
-      if (mounted) _reload();
+      return true;
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Gagal menghapus anime. Coba lagi.')),
         );
       }
+      return false;
     } finally {
       if (mounted) {
         setState(() {
@@ -94,15 +95,36 @@ class _WatchlistPageState extends State<WatchlistPage> {
         }
 
         return ListView.builder(
+          physics: _isRemoving ? const NeverScrollableScrollPhysics() : null,
           itemCount: anime.length,
           itemBuilder: (context, index) {
             final item = anime[index];
-            return ListTile(
-              title: Text(item.title),
-              trailing: IconButton(
-                tooltip: 'Hapus dari watchlist',
-                onPressed: _isRemoving ? null : () => _remove(item.id),
-                icon: const Icon(Icons.delete_outline),
+            final colors = Theme.of(context).colorScheme;
+            return Dismissible(
+              key: ValueKey(item.id),
+              direction: DismissDirection.endToStart,
+              background: Container(
+                alignment: AlignmentDirectional.centerEnd,
+                padding: const EdgeInsetsDirectional.only(end: 20),
+                color: colors.errorContainer,
+                child: Icon(
+                  Icons.delete_outline,
+                  color: colors.onErrorContainer,
+                ),
+              ),
+              confirmDismiss: (_) => _remove(item.id),
+              onDismissed: (_) => _reload(),
+              child: ListTile(
+                title: Text(item.title),
+                trailing: IconButton(
+                  tooltip: 'Hapus dari watchlist',
+                  onPressed: _isRemoving
+                      ? null
+                      : () async {
+                          if (await _remove(item.id) && mounted) _reload();
+                        },
+                  icon: const Icon(Icons.delete_outline),
+                ),
               ),
             );
           },

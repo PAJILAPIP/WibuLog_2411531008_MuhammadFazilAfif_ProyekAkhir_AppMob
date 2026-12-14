@@ -14,8 +14,13 @@ class FavoriteButton extends StatelessWidget {
 
     return IconButton.filledTonal(
       isSelected: isFavorite,
-      icon: const Icon(Icons.favorite_border),
-      selectedIcon: const Icon(Icons.favorite),
+      icon: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 200),
+        child: Icon(
+          isFavorite ? Icons.favorite : Icons.favorite_border,
+          key: ValueKey(isFavorite),
+        ),
+      ),
       tooltip: isFavorite ? 'Hapus dari favorit' : 'Tambah ke favorit',
       onPressed: () {
         context.read<FavoriteProvider>().toggleFavorite(animeId);
