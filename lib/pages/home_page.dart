@@ -5,6 +5,7 @@ import '../services/tenrai_service.dart';
 import '../widgets/anime_card.dart';
 import 'anime_detail_page.dart';
 import 'profile_page.dart';
+import 'watchlist_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.service});
@@ -102,24 +103,27 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: _selectedIndex == 0
-            ? Row(
-                children: [
-                  Image.asset('assets/images/logo.png', width: 32, height: 32),
-                  const SizedBox(width: 12),
-                  const Flexible(
-                    child: Text(
-                      'WibuLog 1008',
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              )
-            : const Text('Profil'),
+        title: switch (_selectedIndex) {
+          0 => Row(
+            children: [
+              Image.asset('assets/images/logo.png', width: 32, height: 32),
+              const SizedBox(width: 12),
+              const Flexible(
+                child: Text('WibuLog 1008', overflow: TextOverflow.ellipsis),
+              ),
+            ],
+          ),
+          1 => const Text('Watchlist'),
+          _ => const Text('Profil'),
+        },
       ),
       body: IndexedStack(
         index: _selectedIndex,
-        children: [_buildCatalog(), const ProfilePage()],
+        children: [
+          _buildCatalog(),
+          _selectedIndex == 1 ? const WatchlistPage() : const SizedBox.shrink(),
+          const ProfilePage(),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
@@ -132,6 +136,10 @@ class _HomePageState extends State<HomePage> {
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
             label: 'Beranda',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.bookmark_outline),
+            label: 'Watchlist',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),

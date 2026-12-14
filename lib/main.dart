@@ -6,6 +6,7 @@ import 'pages/login_page.dart';
 import 'providers/favorite_provider.dart';
 import 'providers/theme_provider.dart';
 import 'services/tenrai_service.dart';
+import 'services/watchlist_database.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,6 +39,7 @@ class WibuLogApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        Provider(create: (_) => WatchlistDatabase()),
         ChangeNotifierProvider(create: (_) => FavoriteProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider(initialThemeMode)),
       ],
