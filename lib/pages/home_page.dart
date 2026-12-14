@@ -8,9 +8,10 @@ import 'profile_page.dart';
 import 'watchlist_page.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.service});
+  const HomePage({super.key, required this.service, required this.email});
 
   final TenraiService service;
+  final String? email;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -140,7 +141,7 @@ class _HomePageState extends State<HomePage> {
         children: [
           _buildCatalog(),
           _selectedIndex == 1 ? const WatchlistPage() : const SizedBox.shrink(),
-          const ProfilePage(),
+          ProfilePage(email: widget.email),
         ],
       ),
       bottomNavigationBar: NavigationBar(

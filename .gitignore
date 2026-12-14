@@ -37,6 +37,9 @@ build/
 *.jks
 key.properties
 
+# Firebase configuration
+/android/app/google-services.json
+
 # Symbolication related
 app.*.symbols
 

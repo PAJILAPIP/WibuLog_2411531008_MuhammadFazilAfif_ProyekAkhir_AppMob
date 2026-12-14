@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../services/auth_service.dart';
 import '../widgets/auth_form.dart';
 
 class RegisterPage extends StatelessWidget {
@@ -11,15 +13,7 @@ class RegisterPage extends StatelessWidget {
       appBar: AppBar(title: const Text('Daftar')),
       body: AuthForm(
         submitLabel: 'Daftar',
-        onSubmit: () {
-          final messenger = ScaffoldMessenger.of(context);
-          Navigator.of(context).pop();
-          messenger.showSnackBar(
-            const SnackBar(
-              content: Text('Form valid. Silakan masuk untuk mencoba katalog.'),
-            ),
-          );
-        },
+        onSubmit: context.read<AuthService>().register,
       ),
     );
   }

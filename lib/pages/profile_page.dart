@@ -2,9 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/theme_provider.dart';
+import '../services/auth_service.dart';
 
 class ProfilePage extends StatelessWidget {
-  const ProfilePage({super.key});
+  const ProfilePage({super.key, required this.email});
+
+  final String? email;
+
+  Future<void> _signOut(BuildContext context) async {
+    try {
+      await context.read<AuthService>().signOut();
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is AuthException
+                  ? error.message
+                  : 'Gagal keluar. Coba lagi.',
+            ),
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,8 +45,14 @@ class ProfilePage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Pengguna demo',
+                email ?? 'Pengguna WibuLog',
+                textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 16),
+              OutlinedButton(
+                onPressed: () => _signOut(context),
+                child: const Text('Keluar'),
               ),
               const SizedBox(height: 16),
               ListTile(
