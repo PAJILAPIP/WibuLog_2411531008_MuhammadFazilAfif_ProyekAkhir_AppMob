@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../models/anime.dart';
 import '../services/jikan_service.dart';
 import '../widgets/anime_card.dart';
+import 'anime_detail_page.dart';
+import 'profile_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.service});
@@ -41,6 +43,17 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Profil',
+            icon: const Icon(Icons.person_outline),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const ProfilePage()),
+              );
+            },
+          ),
+        ],
       ),
       body: FutureBuilder<List<Anime>>(
         future: _anime,
@@ -90,7 +103,19 @@ class _HomePageState extends State<HomePage> {
               childAspectRatio: 0.66,
             ),
             itemCount: anime.length,
-            itemBuilder: (context, index) => AnimeCard(anime: anime[index]),
+            itemBuilder: (context, index) {
+              final item = anime[index];
+              return AnimeCard(
+                anime: item,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AnimeDetailPage(anime: item),
+                    ),
+                  );
+                },
+              );
+            },
           );
         },
       ),
