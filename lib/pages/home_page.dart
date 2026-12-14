@@ -1,0 +1,99 @@
+import 'package:flutter/material.dart';
+
+import '../models/anime.dart';
+import '../services/jikan_service.dart';
+import '../widgets/anime_card.dart';
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key, required this.service});
+
+  final JikanService service;
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  late Future<List<Anime>> _anime;
+
+  @override
+  void initState() {
+    super.initState();
+    _anime = widget.service.fetchTopAnime();
+  }
+
+  void _retry() {
+    setState(() {
+      _anime = widget.service.fetchTopAnime();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(
+          children: [
+            Image.asset('assets/images/logo.png', width: 32, height: 32),
+            const SizedBox(width: 12),
+            const Flexible(
+              child: Text('WibuLog 1008', overflow: TextOverflow.ellipsis),
+            ),
+          ],
+        ),
+      ),
+      body: FutureBuilder<List<Anime>>(
+        future: _anime,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(
+              child: CircularProgressIndicator(semanticsLabel: 'Memuat anime'),
+            );
+          }
+
+          final error = snapshot.error;
+          if (error != null) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      error is JikanException
+                          ? error.message
+                          : 'Gagal memuat anime.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: _retry,
+                      child: const Text('Coba lagi'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          final anime = snapshot.data ?? const <Anime>[];
+          if (anime.isEmpty) {
+            return const Center(child: Text('Belum ada anime.'));
+          }
+
+          return GridView.builder(
+            padding: const EdgeInsets.all(16),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 220,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 0.66,
+            ),
+            itemCount: anime.length,
+            itemBuilder: (context, index) => AnimeCard(anime: anime[index]),
+          );
+        },
+      ),
+    );
+  }
+}

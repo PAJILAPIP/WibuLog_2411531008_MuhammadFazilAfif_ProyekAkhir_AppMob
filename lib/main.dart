@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
-import 'pages/setup_page.dart';
+import 'pages/home_page.dart';
+import 'services/jikan_service.dart';
 
 void main() {
   runApp(const WibuLogApp());
 }
 
 class WibuLogApp extends StatelessWidget {
-  const WibuLogApp({super.key});
+  const WibuLogApp({super.key, this.jikanService});
+
+  final JikanService? jikanService;
 
   static ThemeData _theme(Brightness brightness) {
     return ThemeData(
@@ -28,7 +31,7 @@ class WibuLogApp extends StatelessWidget {
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       themeMode: ThemeMode.system,
-      home: const SetupPage(),
+      home: HomePage(service: jikanService ?? JikanService()),
     );
   }
 }
