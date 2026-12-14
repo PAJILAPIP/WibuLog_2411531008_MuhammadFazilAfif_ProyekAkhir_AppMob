@@ -18,7 +18,13 @@ class TenraiService {
   }
 
   Future<List<Anime>> searchAnime(String query) {
-    return _getAnimeList(Uri.https(_host, '/v1/anime', {'q': query}));
+    return _getAnimeList(
+      Uri.https(_host, '/v1/anime', {
+        'q': query,
+        'sfw': 'true',
+        'sfw-strict': 'true',
+      }),
+    );
   }
 
   Future<Map<int, String>> fetchPosterUrls(List<int> ids) async {

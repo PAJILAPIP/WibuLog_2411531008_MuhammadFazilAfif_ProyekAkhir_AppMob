@@ -13,10 +13,12 @@ TenraiService _serviceWithResponse(http.Response response) {
 }
 
 void main() {
-  test('pencarian mengirim judul sebagai parameter q', () async {
+  test('pencarian mengirim judul dan mengaktifkan filter SFW ketat', () async {
     final client = MockClient((request) async {
       expect(request.url.path, '/v1/anime');
       expect(request.url.queryParameters['q'], 'Naruto & Hinata');
+      expect(request.url.queryParameters['sfw'], 'true');
+      expect(request.url.queryParameters['sfw-strict'], 'true');
       return http.Response('{"data":[{"mal_id":20,"title":"Naruto"}]}', 200);
     });
     addTearDown(client.close);
