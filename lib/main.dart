@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'pages/home_page.dart';
+import 'pages/login_page.dart';
 import 'services/jikan_service.dart';
 
 void main() {
@@ -31,7 +32,7 @@ class WibuLogApp extends StatelessWidget {
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       themeMode: ThemeMode.system,
-      home: HomePage(service: jikanService ?? JikanService()),
+      home: LoginPage(home: HomePage(service: jikanService ?? JikanService())),
     );
   }
 }

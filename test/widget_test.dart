@@ -15,6 +15,12 @@ void main() {
     await tester.pumpWidget(
       WibuLogApp(jikanService: JikanService(client: client)),
     );
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'contoh@example.com',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'contoh123');
+    await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
     await tester.pumpAndSettle();
 
     expect(find.text('WibuLog 1008'), findsOneWidget);
