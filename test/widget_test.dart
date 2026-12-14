@@ -3,17 +3,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:wibulog_1008/main.dart';
-import 'package:wibulog_1008/services/jikan_service.dart';
+import 'package:wibulog_1008/services/tenrai_service.dart';
 
 void main() {
-  testWidgets('Menampilkan grid anime di beranda WibuLog', (tester) async {
-    final client = MockClient((_) async {
-      return http.Response('{"data":[{"mal_id":1,"title":"Anime Contoh"}]}', 200);
+  testWidgets('Memuat grid anime dari endpoint Tenrai', (tester) async {
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      expect(request.url, Uri.https('api.tenrai.org', '/v1/top/anime'));
+      return http.Response(
+        '{"data":[{"mal_id":1,"title":"Anime Contoh"}]}',
+        200,
+      );
     });
     addTearDown(client.close);
 
     await tester.pumpWidget(
-      WibuLogApp(jikanService: JikanService(client: client)),
+      WibuLogApp(tenraiService: TenraiService(client: client)),
     );
     await tester.enterText(
       find.byType(TextFormField).at(0),

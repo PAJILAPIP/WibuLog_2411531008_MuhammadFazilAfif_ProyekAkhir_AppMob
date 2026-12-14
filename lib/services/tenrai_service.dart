@@ -5,28 +5,28 @@ import 'package:http/http.dart' as http;
 
 import '../models/anime.dart';
 
-class JikanService {
-  JikanService({this.client, this.timeout = const Duration(seconds: 10)});
+class TenraiService {
+  TenraiService({this.client, this.timeout = const Duration(seconds: 10)});
 
-  static final _topAnimeUrl = Uri.https('api.jikan.moe', '/v4/top/anime');
+  static final _topAnimeUrl = Uri.https('api.tenrai.org', '/v1/top/anime');
   final http.Client? client;
   final Duration timeout;
 
   Future<List<Anime>> fetchTopAnime() async {
     final httpClient = client ?? http.Client();
-    const invalidData = JikanException('Format data anime tidak valid.');
+    const invalidData = TenraiException('Format data anime tidak valid.');
 
     try {
       final response = await httpClient.get(_topAnimeUrl).timeout(timeout);
 
       if (response.statusCode == 429) {
-        throw const JikanException(
+        throw const TenraiException(
           'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.',
           statusCode: 429,
         );
       }
       if (response.statusCode != 200) {
-        throw JikanException(
+        throw TenraiException(
           'Gagal memuat anime (HTTP ${response.statusCode}).',
           statusCode: response.statusCode,
         );
@@ -38,9 +38,9 @@ class JikanService {
         return Anime.fromJson(item as Map<String, dynamic>);
       }).toList();
     } on TimeoutException {
-      throw const JikanException('Waktu tunggu habis. Silakan coba lagi.');
+      throw const TenraiException('Waktu tunggu habis. Silakan coba lagi.');
     } on http.ClientException {
-      throw const JikanException('Gagal terhubung. Periksa koneksi internet.');
+      throw const TenraiException('Gagal terhubung. Periksa koneksi internet.');
     } on FormatException {
       throw invalidData;
     } on TypeError {
@@ -51,8 +51,8 @@ class JikanService {
   }
 }
 
-class JikanException implements Exception {
-  const JikanException(this.message, {this.statusCode});
+class TenraiException implements Exception {
+  const TenraiException(this.message, {this.statusCode});
 
   final String message;
   final int? statusCode;

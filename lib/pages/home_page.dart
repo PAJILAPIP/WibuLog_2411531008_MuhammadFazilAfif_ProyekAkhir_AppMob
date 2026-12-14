@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/anime.dart';
-import '../services/jikan_service.dart';
+import '../services/tenrai_service.dart';
 import '../widgets/anime_card.dart';
 import 'anime_detail_page.dart';
 import 'profile_page.dart';
@@ -9,7 +9,7 @@ import 'profile_page.dart';
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.service});
 
-  final JikanService service;
+  final TenraiService service;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -73,7 +73,7 @@ class _HomePageState extends State<HomePage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      error is JikanException
+                      error is TenraiException
                           ? error.message
                           : 'Gagal memuat anime.',
                       textAlign: TextAlign.center,
