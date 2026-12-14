@@ -19,7 +19,7 @@ class AnimeCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: AnimePoster(imageUrl: anime.imageUrl)),
+            Expanded(child: AnimePoster(anime: anime)),
             Padding(
               padding: const EdgeInsets.all(12),
               child: Text(

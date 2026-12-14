@@ -24,7 +24,7 @@ class AnimeDetailPage extends StatelessWidget {
               height: 255,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: AnimePoster(imageUrl: anime.imageUrl),
+                child: AnimePoster(anime: anime),
               ),
             ),
           ),

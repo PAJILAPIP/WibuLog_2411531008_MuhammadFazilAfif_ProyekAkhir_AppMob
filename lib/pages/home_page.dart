@@ -17,6 +17,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late Future<List<Anime>> _anime;
+  int _selectedIndex = 0;
 
   @override
   void initState() {
@@ -30,94 +31,113 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  Widget _buildCatalog() {
+    return FutureBuilder<List<Anime>>(
+      future: _anime,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(
+            child: CircularProgressIndicator(semanticsLabel: 'Memuat anime'),
+          );
+        }
+
+        final error = snapshot.error;
+        if (error != null) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    error is TenraiException
+                        ? error.message
+                        : 'Gagal memuat anime.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: _retry,
+                    child: const Text('Coba lagi'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        final anime = snapshot.data ?? const <Anime>[];
+        if (anime.isEmpty) {
+          return const Center(child: Text('Belum ada anime.'));
+        }
+
+        return GridView.builder(
+          padding: const EdgeInsets.all(16),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 220,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 0.66,
+          ),
+          itemCount: anime.length,
+          itemBuilder: (context, index) {
+            final item = anime[index];
+            return AnimeCard(
+              anime: item,
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => AnimeDetailPage(anime: item),
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          children: [
-            Image.asset('assets/images/logo.png', width: 32, height: 32),
-            const SizedBox(width: 12),
-            const Flexible(
-              child: Text('WibuLog 1008', overflow: TextOverflow.ellipsis),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Profil',
-            icon: const Icon(Icons.person_outline),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const ProfilePage()),
-              );
-            },
+        title: _selectedIndex == 0
+            ? Row(
+                children: [
+                  Image.asset('assets/images/logo.png', width: 32, height: 32),
+                  const SizedBox(width: 12),
+                  const Flexible(
+                    child: Text(
+                      'WibuLog 1008',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              )
+            : const Text('Profil'),
+      ),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [_buildCatalog(), const ProfilePage()],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) {
+          setState(() {
+            _selectedIndex = index;
+          });
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            label: 'Beranda',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            label: 'Profil',
           ),
         ],
-      ),
-      body: FutureBuilder<List<Anime>>(
-        future: _anime,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(
-              child: CircularProgressIndicator(semanticsLabel: 'Memuat anime'),
-            );
-          }
-
-          final error = snapshot.error;
-          if (error != null) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      error is TenraiException
-                          ? error.message
-                          : 'Gagal memuat anime.',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: _retry,
-                      child: const Text('Coba lagi'),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          final anime = snapshot.data ?? const <Anime>[];
-          if (anime.isEmpty) {
-            return const Center(child: Text('Belum ada anime.'));
-          }
-
-          return GridView.builder(
-            padding: const EdgeInsets.all(16),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 220,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 0.66,
-            ),
-            itemCount: anime.length,
-            itemBuilder: (context, index) {
-              final item = anime[index];
-              return AnimeCard(
-                anime: item,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => AnimeDetailPage(anime: item),
-                    ),
-                  );
-                },
-              );
-            },
-          );
-        },
       ),
     );
   }
